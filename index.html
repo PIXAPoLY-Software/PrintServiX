@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TSA 3D Print Service</title>
+<title>PrintServiX</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='black'/><rect x='3' y='3' width='10' height='10' fill='%2322e56f'/></svg>">
 <script type="importmap">
@@ -164,6 +164,32 @@ select.inp{font:13px var(--mono)}
 .pr-art img{display:block;width:92px;height:auto;max-height:92px;object-fit:contain;opacity:.92}
 .tile.pr:not(.on) .pr-art img{opacity:.7}
 
+/* branding, org tags, multicolor checkbox, link box */
+.logo{height:30px;width:auto;display:block;flex:none}
+.tag-s.gen{color:var(--dim);border-color:var(--line2)}
+.row .r2{flex-wrap:wrap}
+a.btn{text-decoration:none}
+.check{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:12px 14px;border:1px solid var(--line2);background:var(--p1);cursor:pointer}
+.check:hover{border-color:var(--g2)}
+.check input{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--line2);background:#000;display:grid;place-items:center;cursor:pointer}
+.check input:checked{background:var(--g);border-color:var(--g)}
+.check input:checked::after{content:"";width:6px;height:11px;border:solid #000;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.check b{display:block;font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.check small{display:block;color:var(--dim);font-size:13px;line-height:1.4}
+.linkbox{margin-top:12px;border:1px solid var(--line2);background:#050505;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.linkbox .k{font:700 10px var(--mono);letter-spacing:.14em;color:var(--dim)}
+.linkbox a:not(.btn){overflow-wrap:anywhere;font:13px var(--mono)}
+
+/* front-page track button, MakerWorld box, roomier pattern tiles */
+.trackbtn{display:block;width:100%;max-width:580px;margin-top:24px;padding:22px 24px;background:transparent;border:2px solid var(--g);color:var(--g);font:700 20px var(--mono);letter-spacing:.12em;text-transform:uppercase;text-align:center;transition:background .12s,color .12s}
+.trackbtn:hover{background:var(--g);color:#000}
+.info{color:var(--g);font-size:14px;margin:10px 0 0}
+.info:empty{display:none}
+.mwbox{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--g2);background:#07130c;padding:14px 16px;margin-bottom:16px}
+.mwbox p{margin:0;flex:1;min-width:220px;font-size:14px}
+.tiles.pats{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.tiles.pats .tile{padding:16px;min-height:150px}
+
 /* material cards */
 .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .mat{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--p1);border:1px solid var(--line2);padding:14px}
@@ -285,11 +311,11 @@ input[type=color]{width:52px;height:46px;padding:2px;border:1px solid var(--line
 </head>
 <body>
 <header class="top"><div class="wrap bar">
-  <div class="brand"><span class="mark"></span><span>TSA</span><span class="sl">//</span><span class="sub">3D PRINT SERVICE</span></div>
+  <div class="brand" id="brand"></div>
   <nav id="nav" aria-label="Main"></nav>
 </div></header>
 <main><div id="app"></div><noscript><div class="wrap"><p>This site needs JavaScript.</p></div></noscript></main>
-<footer><div class="wrap">TSA 3D PRINT SERVICE · BAMBU LAB P2S / A1</div></footer>
+<footer><div class="wrap">Created By: Andrew B, Powered by PrintServiX</div></footer>
 <div id="toast" aria-live="polite"></div>
 
 <script>
@@ -307,6 +333,10 @@ const CONFIG = {
   // Only allow these email domains, e.g. ['myschool.org']. Empty list = any email works.
   schoolDomains: [],
 
+  // Emails ending in one of these domains get "TSA mode" (TSA branding + the logo at img/tsa.png).
+  // Everyone else gets the generic PrintServiX branding.
+  tsaDomains: ['student.cms.k12.nc.us'],
+
   // Max model file size in MB.
   maxFileMB: 15,
 
@@ -315,7 +345,14 @@ const CONFIG = {
   // To turn it on, paste your Firebase web config here, e.g.:
   // firebase: { apiKey:'…', authDomain:'…', projectId:'…', appId:'…' }
   // (see README.md for the 5-minute setup)
-  firebase: { apiKey: "AIzaSyAlpeU9uRTu6fRjawFCkxwAHk7hGm3GZ-A", authDomain: "printservix.firebaseapp.com", projectId: "printservix", storageBucket: "printservix.firebasestorage.app", messagingSenderId: "483815248590", appId: "1:483815248590:web:8146e31c4952229edbf69f" },
+  firebase: {
+    apiKey: "AIzaSyAlpeU9uRTu6fRjawFCkxwAHk7hGm3GZ-A",
+    authDomain: "printservix.firebaseapp.com",
+    projectId: "printservix",
+    storageBucket: "printservix.firebasestorage.app",
+    messagingSenderId: "483815248590",
+    appId: "1:483815248590:web:8146e31c4952229edbf69f"
+  }
 };
 
 /* =====================================================================
@@ -334,12 +371,11 @@ const STATUSES = [
   {id:'issue',     label:'Needs attention',  msg:'There is a problem with your request. See the note below.'}
 ];
 const PATTERNS = [
-  {id:'grid',      label:'Grid',      note:'Fast, solid all-rounder'},
+  {id:'grid',      label:'Grid',      note:'This is the fastest and most common option. Only choose others if your part needs some extra strength.'},
   {id:'gyroid',    label:'Gyroid',    note:'Strong in every direction'},
   {id:'cubic',     label:'Cubic',     note:'Even strength, efficient'},
   {id:'triangles', label:'Triangles', note:'Stiff, good for loads'},
-  {id:'honeycomb', label:'Honeycomb', note:'Classic, strong'},
-  {id:'lines',     label:'Lines',     note:'Fastest and lightest'}
+  {id:'honeycomb', label:'Honeycomb', note:'Classic, strong'}
 ];
 const PRINTERS = [
   {id:'fastest', label:'Fastest available', tag:'AUTO',       sub:'We pick whichever printer can start your job soonest. PLA only.'},
@@ -391,6 +427,22 @@ const matOf = type => {
   return MATERIALS.find(m=>t===m.id||(t.startsWith(m.id)&&!/[A-Z0-9]/.test(t.charAt(m.id.length))))||null;
 };
 const allowedPrinters = matId => { const m=matById(matId); return m&&m.req?[m.req]:['fastest','p2s','a1']; };
+// 'tsa' for emails on a TSA domain, otherwise 'generic'.
+const orgOf = email => { const e=String(email||'').toLowerCase(); return CONFIG.tsaDomains.some(d=>e.endsWith('@'+d.toLowerCase()))?'tsa':'generic'; };
+const orgOfReq = r => r.org||orgOf(r.email);
+const orgTag = r => orgOfReq(r)==='tsa'?'<span class="tag-s">TSA</span>':'<span class="tag-s gen">GENERIC</span>';
+// Returns a clean https MakerWorld URL, or null if it isn't one.
+const mwUrl = raw => {
+  let s=String(raw||'').trim(); if(!s) return null;
+  if(!/^https?:\/\//i.test(s)) s='https://'+s;
+  try{
+    const u=new URL(s), h=u.hostname.toLowerCase();
+    if(h!=='makerworld.com'&&!h.endsWith('.makerworld.com')) return null;
+    if(u.pathname.length<2) return null;
+    u.protocol='https:'; return u.href;
+  }catch{ return null; }
+};
+const linkLabel = raw => { const x=mwUrl(raw); if(!x) return ''; const u=new URL(x); const s=u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,''); return s.length>46?s.slice(0,45)+'…':s; };
 const dimsText = d => {
   if(!d) return '';
   let t = `${d.x} × ${d.y} × ${d.z} mm`;
@@ -424,7 +476,6 @@ function spool(hex,size=28){
 function patSvg(id){
   let d='';
   if(id==='grid'){ for(let i=8;i<48;i+=10) d+=`M0 ${i}H48M${i} 0V48`; }
-  else if(id==='lines'){ for(let i=-48;i<96;i+=10) d+=`M${i} 48L${i+48} 0`; }
   else if(id==='cubic'){ for(let i=-48;i<96;i+=12) d+=`M${i} 48L${i+48} 0M${i} 0L${i+48} 48`; }
   else if(id==='triangles'){
     for(let y=6;y<48;y+=13.9) d+=`M0 ${y.toFixed(1)}H48`;
@@ -480,7 +531,7 @@ const LocalStore = {
     return (email?a.filter(r=>r.email===email):a).sort((x,y)=>y.createdAt-x.createdAt);
   },
   async createRequest(req,buffer){
-    await idbOp('readwrite',s=>s.put(buffer,req.id));
+    if(buffer) await idbOp('readwrite',s=>s.put(buffer,req.id));
     const a=LS.get('tsa.requests',[]); a.push(req); LS.set('tsa.requests',a);
   },
   async updateRequest(id,patch){ const a=LS.get('tsa.requests',[]); const r=a.find(x=>x.id===id); if(r){ Object.assign(r,patch); LS.set('tsa.requests',a); } },
@@ -506,7 +557,7 @@ const CloudStore = {
     return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.createdAt-a.createdAt);
   },
   async createRequest(req,buffer,onProgress){
-    const {id,...rest}=req, CH=900000, u8=new Uint8Array(buffer), n=Math.max(1,Math.ceil(u8.length/CH));
+    const {id,...rest}=req, CH=900000, u8=new Uint8Array(buffer||0), n=Math.ceil(u8.length/CH); // link requests have no file (0 chunks)
     for(let i=0;i<n;i++){
       await this.fs.setDoc(this.ref('requests',id,'chunks',String(i).padStart(4,'0')),
         {i,data:this.fs.Bytes.fromUint8Array(u8.slice(i*CH,(i+1)*CH))});
@@ -538,12 +589,12 @@ const S = {
   admin: sessionStorage.getItem('tsa.admin')==='1',
   view:'login', adminTab:'requests',
   filaments:[], requests:[], selectedId:null,
-  filter:{status:'all',q:''},
+  filter:{status:'all',q:'',org:'all'},
   draft:null, step:1, flash:null, sending:false,
   filForm:{type:'',name:'',hex:'#22e56f'}, editFil:null,
   cache:new Map(), lastSync:0
 };
-const newDraft = () => ({max:1,material:null,name:'',fileName:'',fileSize:0,buffer:null,dims:null,filamentId:null,pattern:'grid',pct:15,printer:'fastest',notes:''});
+const newDraft = () => ({max:1,src:'file',link:'',multi:false,material:null,name:'',fileName:'',fileSize:0,buffer:null,dims:null,filamentId:null,pattern:'grid',pct:15,printer:'fastest',notes:''});
 const filById = id => S.filaments.find(f=>f.id===id);
 const filText = f => f ? `${f.type} · ${f.name}` : '—';
 function groupByType(list){
@@ -555,8 +606,7 @@ function pctHint(v){
   if(v<=10) return 'Light — decorative parts. Fastest and uses the least filament.';
   if(v<=20) return 'Standard — good for most prints.';
   if(v<=50) return 'Strong — functional parts that take some load.';
-  if(v<100) return 'Very strong — slower and uses a lot more filament.';
-  return 'Solid — slowest and heaviest. Only pick this if you really need it.';
+  return 'Very strong — slower and uses a lot more filament. Most parts don\'t need this much.';
 }
 function setSliderFill(el){ el.style.setProperty('--p', ((el.value-el.min)/(el.max-el.min)*100)+'%'); }
 
@@ -649,16 +699,18 @@ function navHtml(){
 
 function loginHtml(){
   return `<section class="wrap hero">
-    <p class="eyebrow">// TECHNOLOGY STUDENT ASSOCIATION</p>
+    <p class="eyebrow">// 3D PRINT SERVICE</p>
     <h1>Enter your school email to start the print request</h1>
     <form id="loginForm" class="loginbox" autocomplete="off">
       <input id="loginInput" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@school.edu" aria-label="School email">
       <button class="btn primary" type="submit">START →</button>
     </form>
+    <p class="info" id="loginInfo" role="status"></p>
     <p class="err" id="loginErr" role="alert"></p>
     <p class="hint">No password needed. Your email is only used to show you the status of your prints.</p>
+    <button type="button" class="trackbtn" data-act="track">Track my prints! →</button>
     <ul class="how">
-      <li><b>01 UPLOAD</b>Send us your STL, OBJ or 3MF.</li>
+      <li><b>01 ADD YOUR MODEL</b>Upload a file or paste a MakerWorld link.</li>
       <li><b>02 CUSTOMIZE</b>Pick filament, infill and printer.</li>
       <li><b>03 TRACK</b>Watch the status until it arrives.</li>
     </ul>
@@ -670,11 +722,12 @@ const matColors = matId => S.filaments.filter(f=>{ const m=matOf(f.type); return
 const matInStock = matId => matColors(matId).some(f=>f.available!==false);
 const STEPS=[
   {t:'Your name',       valid:d=>d.name.trim().length>=2, sum:d=>d.name.trim(), body:bodyName},
-  {t:'Upload model',    valid:d=>!!d.buffer, sum:d=>`${d.fileName} · ${fmtBytes(d.fileSize)}`, body:bodyUpload},
+  {t:'Add your model',  valid:d=>d.src==='link'?!!mwUrl(d.link):!!d.buffer,
+    sum:d=>(d.src==='link'?'MakerWorld · '+linkLabel(d.link):`${d.fileName} · ${fmtBytes(d.fileSize)}`)+(d.multi?' · multicolor':''), body:bodyUpload},
   {t:'Choose material', valid:d=>!!matById(d.material)&&matInStock(d.material), sum:d=>d.material, body:bodyMaterial},
   {t:'Choose color',    valid:d=>{ const f=filById(d.filamentId), m=f&&matOf(f.type); return !!f&&f.available!==false&&!!m&&m.id===d.material; }, sum:d=>filText(filById(d.filamentId)), body:bodyFilament},
   {t:'Infill pattern',  valid:d=>!!patById(d.pattern), sum:d=>patById(d.pattern).label, body:bodyPattern},
-  {t:'Infill density',  valid:d=>d.pct>=5&&d.pct<=100, sum:d=>d.pct+'%', body:bodyDensity},
+  {t:'Infill density',  valid:d=>d.pct>=5&&d.pct<=60, sum:d=>d.pct+'%', body:bodyDensity},
   {t:'Printer',         valid:d=>!!prnById(d.printer)&&allowedPrinters(d.material).includes(d.printer), sum:d=>prnById(d.printer).label, body:bodyPrinter},
   {t:'Review & submit', valid:()=>false, sum:()=>'', body:bodyReview}
 ];
@@ -710,12 +763,26 @@ function bodyName(){
     <div class="ro"><span>EMAIL</span>${esc(S.user)}</div>${navBtns()}`;
 }
 function bodyUpload(){
-  const d=S.draft;
-  return `<div class="drop" id="drop" tabindex="0" role="button" data-act="pick" aria-label="Choose a model file">
+  const d=S.draft, isFile=d.src!=='link';
+  const tabs=`<div class="tiles wide" style="margin-bottom:14px">
+      <button type="button" class="tile ${isFile?'on':''}" data-act="src" data-id="file" aria-pressed="${isFile}"><b>Upload a file</b><small>STL, OBJ, 3MF, STEP or PLY from your computer.</small></button>
+      <button type="button" class="tile ${isFile?'':'on'}" data-act="src" data-id="link" aria-pressed="${!isFile}"><b>MakerWorld link</b><small>Paste the link to a model on MakerWorld.</small></button></div>`;
+  const filePart=`<div class="drop" id="drop" tabindex="0" role="button" data-act="pick" aria-label="Choose a model file">
       <b>DROP YOUR MODEL HERE</b><small>or click to browse · ${EXTS.map(e=>e.toUpperCase()).join(' · ')} · max ${CONFIG.maxFileMB} MB</small></div>
     <input type="file" id="fileInput" hidden accept="${EXTS.map(e=>'.'+e).join(',')}">
-    ${d.buffer?`<div class="fileinfo"><span><span class="ok">✓</span> ${esc(d.fileName)} · ${fmtBytes(d.fileSize)}</span><span id="dimsLine" class="dim">${esc(dimsText(d.dims))}</span></div><div class="viewer" id="viewer"></div>`:''}
-    ${navBtns()}`;
+    ${d.buffer?`<div class="fileinfo"><span><span class="ok">✓</span> ${esc(d.fileName)} · ${fmtBytes(d.fileSize)}</span><span id="dimsLine" class="dim">${esc(dimsText(d.dims))}</span></div><div class="viewer" id="viewer"></div>`:''}`;
+  const bad=d.link.trim()&&!mwUrl(d.link);
+  const linkPart=`<label class="lbl" for="f-link" style="margin-top:0">MAKERWORLD LINK</label>
+    <input class="inp" id="f-link" type="text" inputmode="url" value="${esc(d.link)}" placeholder="https://makerworld.com/en/models/…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="hint">Open the model on MakerWorld and copy the page address from your browser.</p>
+    <p class="err" id="linkMsg" style="min-height:0;margin:6px 0 0">${bad?"That doesn't look like a MakerWorld model link (it should start with makerworld.com).":''}</p>`;
+  const desc=isFile
+    ? 'Choose this if your model needs multiple colors. You will have to manually specify other feature colors through the extras notes if you do not upload a .3mf.'
+    : 'Choose this if your model needs multiple colors.';
+  const check=`<label class="check"><input type="checkbox" id="f-multi" ${d.multi?'checked':''}><span><b>Multicolor print</b><small>${esc(desc)}</small></span></label>`;
+  const mw=`<div class="mwbox"><p>Don't know where to find models? Search thousands of free models to print for your project on MakerWorld!</p>
+      <a class="btn primary" href="https://makerworld.com/" target="_blank" rel="noopener noreferrer">OPEN MAKERWORLD ↗</a></div>`;
+  return `${mw}${tabs}${isFile?filePart:linkPart}${check}${navBtns()}`;
 }
 function bodyMaterial(){
   const d=S.draft;
@@ -748,13 +815,13 @@ function bodyFilament(){
 }
 function bodyPattern(){
   const d=S.draft;
-  return `<div class="tiles">${PATTERNS.map(p=>`<button type="button" class="tile ${d.pattern===p.id?'on':''}" data-act="pat" data-id="${p.id}" aria-pressed="${d.pattern===p.id}">${patSvg(p.id)}<b>${p.label}</b><small>${p.note}</small></button>`).join('')}</div>${navBtns()}`;
+  return `<div class="tiles pats">${PATTERNS.map(p=>`<button type="button" class="tile ${d.pattern===p.id?'on':''}" data-act="pat" data-id="${p.id}" aria-pressed="${d.pattern===p.id}">${patSvg(p.id)}<b>${p.label}</b><small>${p.note}</small></button>`).join('')}</div>${navBtns()}`;
 }
 function bodyDensity(){
   const d=S.draft;
   return `<div class="pct"><span class="pct-val" id="pctVal">${d.pct}%</span>
-      <input type="range" id="pct" min="5" max="100" step="5" value="${d.pct}" aria-label="Infill density"></div>
-    <div class="chips">${[10,15,20,40,100].map(v=>`<button type="button" class="btn sm ghost ${d.pct===v?'on':''}" data-act="chip" data-v="${v}">${v}%</button>`).join('')}</div>
+      <input type="range" id="pct" min="5" max="60" step="5" value="${d.pct}" aria-label="Infill density"></div>
+    <div class="chips">${[10,15,20,40,60].map(v=>`<button type="button" class="btn sm ghost ${d.pct===v?'on':''}" data-act="chip" data-v="${v}">${v}%</button>`).join('')}</div>
     <p class="hint" id="pctHint">${pctHint(d.pct)}</p>${navBtns()}`;
 }
 // Simple line-art silhouettes (faint watermark on the printer buttons). Swap for real photos if you like.
@@ -787,14 +854,16 @@ function bodyReview(){
   return `<div class="rev">
       ${row('NAME',esc(d.name.trim()),1)}
       ${row('EMAIL',esc(S.user))}
-      ${row('MODEL',`${esc(d.fileName)} · ${fmtBytes(d.fileSize)}${d.dims?'<br><span class="dim">'+esc(dimsText(d.dims))+'</span>':''}`,2)}
+      ${row('MODEL',d.src==='link'?`MakerWorld link<br><span class="dim">${esc(linkLabel(d.link))}</span>`:`${esc(d.fileName)} · ${fmtBytes(d.fileSize)}${d.dims?'<br><span class="dim">'+esc(dimsText(d.dims))+'</span>':''}`,2)}
+      ${d.multi?row('COLORS','Multicolor print',2):''}
       ${row('MATERIAL',esc(d.material),3)}
       ${row('COLOR',f?`${spool(f.hex,22)}<span>${esc(filText(f))}</span>`:'—',4)}
       ${row('INFILL',`${esc(patById(d.pattern).label)} · ${d.pct}%`,5)}
       ${row('PRINTER',esc(prnById(d.printer).label),7)}
     </div>
-    <label class="lbl" for="f-notes">NOTES FOR THE PRINT TEAM (OPTIONAL)</label>
-    <textarea class="inp" id="f-notes" maxlength="500" placeholder="Orientation, supports, deadline — anything we should know.">${esc(d.notes)}</textarea>
+    <label class="lbl" for="f-notes">EXTRA NOTES FOR THE PRINT TEAM (OPTIONAL)</label>
+    ${d.multi&&d.src==='file'&&ext(d.fileName)!=='3mf'?'<p class="hint" style="margin:0 0 8px;color:#ffb74d">You chose multicolor without a .3mf file. List the other colors and which parts they go on here.</p>':''}
+    <textarea class="inp" id="f-notes" maxlength="500" placeholder="${d.multi?'Which parts should be which colors? Also orientation, supports, deadline…':'Orientation, supports, deadline — anything we should know.'}">${esc(d.notes)}</textarea>
     <div class="actions"><button class="btn ghost" type="button" data-act="back">BACK</button>
       <button class="btn primary" type="button" id="submitBtn" data-act="submit" ${S.sending?'disabled':''}>SUBMIT REQUEST</button></div>`;
 }
@@ -820,6 +889,8 @@ function reqCard(r){
     <dl class="specs">
       ${spec('FILAMENT',`${spool(f.hex,22)}<span>${esc(f.type||'')} · ${esc(f.name||'')}</span>`)}
       ${r.material?spec('MATERIAL',esc(r.material)):''}
+      ${r.source==='link'?spec('MODEL','MakerWorld link'):''}
+      ${r.multicolor?spec('COLORS','Multicolor'):''}
       ${spec('INFILL',`${esc(pt?pt.label:r.pattern)} · ${esc(r.pct)}%`)}
       ${spec('PRINTER',esc(p?p.label:r.printer))}
       ${spec('SUBMITTED',fmtDate(r.createdAt))}
@@ -849,7 +920,9 @@ function adminHtml(){
 }
 function filteredRequests(){
   const q=S.filter.q.trim().toLowerCase();
-  return S.requests.filter(r=>(S.filter.status==='all'||r.status===S.filter.status)&&(!q||(r.name+' '+r.email+' '+r.fileName+' '+r.id).toLowerCase().includes(q)));
+  return S.requests.filter(r=>(S.filter.status==='all'||r.status===S.filter.status)
+    &&(S.filter.org==='all'||orgOfReq(r)===S.filter.org)
+    &&(!q||(r.name+' '+r.email+' '+r.fileName+' '+(r.link||'')+' '+r.id).toLowerCase().includes(q)));
 }
 function rowsHtml(){
   const list=filteredRequests();
@@ -857,23 +930,31 @@ function rowsHtml(){
   return list.map(r=>`<button type="button" class="row ${r.id===S.selectedId?'sel':''}" data-act="sel" data-id="${esc(r.id)}">
     <span><b>${esc(r.name)}</b><small>${esc(r.email)}</small></span>
     <span class="st st-${r.status}">${esc(statusOf(r.status).label)}</span>
-    <span class="r2">${spool(r.filament&&r.filament.hex,18)}<span>${esc(r.filament?r.filament.name:'')} · ${esc((prnById(r.printer)||{}).label||r.printer)} · ${esc(r.pct)}%</span><time class="dim mono" style="margin-left:auto">${fmtDate(r.createdAt)}</time></span>
+    <span class="r2">${spool(r.filament&&r.filament.hex,18)}${orgTag(r)}<span>${esc(r.filament?r.filament.name:'')} · ${esc((prnById(r.printer)||{}).label||r.printer)} · ${esc(r.pct)}%</span><time class="dim mono" style="margin-left:auto">${fmtDate(r.createdAt)}</time></span>
   </button>`).join('');
 }
+const linkBox = r => {
+  const u=mwUrl(r.link);
+  return u
+    ? `<div class="linkbox"><span class="k">MAKERWORLD LINK</span><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a><a class="btn primary sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">OPEN ON MAKERWORLD ↗</a></div>`
+    : `<div class="empty">This request's link isn't a valid MakerWorld link: ${esc(r.link||'(empty)')}</div>`;
+};
 function detailHtml(){
   const r=S.requests.find(x=>x.id===S.selectedId);
   if(!r) return '<div class="empty">Select a request to see its details.</div>';
   const f=r.filament||{}, pt=patById(r.pattern), p=prnById(r.printer);
   return `<div class="detail">
-    <div class="d-head"><div><h3>${esc(r.name)}</h3><p class="dim">${esc(r.email)} · <span class="mono">#${shortId(r.id)}</span> · ${fmtDate(r.createdAt)}</p></div>
+    <div class="d-head"><div><h3>${esc(r.name)} ${orgTag(r)}</h3><p class="dim">${esc(r.email)} · <span class="mono">#${shortId(r.id)}</span> · ${fmtDate(r.createdAt)}</p></div>
       <span class="st st-${r.status}">${esc(statusOf(r.status).label)}</span></div>
     <div class="quick"><button class="btn primary" data-act="complete">✓ MARK AS COMPLETE</button><button class="btn danger" data-act="fail">✕ MARK AS FAILED</button></div>
     ${r.studentInfo?`<div class="note"><span>REPLY FROM STUDENT · ${fmtDate(r.studentInfoAt||r.updatedAt)}</span>${esc(r.studentInfo)}</div>`:''}
-    <div class="viewer" id="viewer"><div class="vmsg"><div>LOADING MODEL…</div></div></div>
-    <div class="filebar"><span class="mono">${esc(r.fileName)} · ${fmtBytes(r.fileSize)}${r.dims?'<br><span class="dim">'+esc(dimsText(r.dims))+'</span>':''}</span><button class="btn sm" data-act="dl">DOWNLOAD MODEL</button></div>
+    ${r.source==='link'?linkBox(r):`<div class="viewer" id="viewer"><div class="vmsg"><div>LOADING MODEL…</div></div></div>
+    <div class="filebar"><span class="mono">${esc(r.fileName)} · ${fmtBytes(r.fileSize)}${r.dims?'<br><span class="dim">'+esc(dimsText(r.dims))+'</span>':''}</span><button class="btn sm" data-act="dl">DOWNLOAD MODEL</button></div>`}
     <dl class="specs">
       ${spec('FILAMENT',`${spool(f.hex,22)}<span>${esc(f.type||'')} · ${esc(f.name||'')}</span>`)}
       ${r.material?spec('MATERIAL',esc(r.material)):''}
+      ${spec('MULTICOLOR',r.multicolor?'<b style="color:var(--g)">Yes</b>':'No')}
+      ${r.multicolor&&r.source!=='link'&&ext(r.fileName)!=='3mf'?spec('HEADS UP','<span style="color:#ffb74d">Not a .3mf, so check the extra notes for the other colors.</span>'):''}
       ${spec('INFILL PATTERN',esc(pt?pt.label:r.pattern))}
       ${spec('INFILL DENSITY',esc(r.pct)+'%')}
       ${spec('PRINTER',esc(p?p.label:r.printer))}
@@ -895,6 +976,7 @@ function adminRequests(){
   return `<div class="stats">${stat(S.requests.length,'TOTAL')}${stat(cnt(['sent']),'NEW')}${stat(cnt(['review','queued','printing']),'IN PROGRESS')}${stat(cnt(['ontheway','ready']),'SHIPPING')}${stat(cnt(['finished','delivered']),'DONE')}${stat(cnt(['failed','issue']),'FAILED')}</div>
     <div class="toolbar">
       <select class="inp" id="fstatus" aria-label="Filter by status" style="max-width:220px"><option value="all">All statuses</option>${STATUSES.map(s=>`<option value="${s.id}" ${S.filter.status===s.id?'selected':''}>${esc(s.label)}</option>`).join('')}</select>
+      <select class="inp" id="forg" aria-label="Filter by type" style="max-width:190px"><option value="all">All types</option><option value="tsa" ${S.filter.org==='tsa'?'selected':''}>TSA only</option><option value="generic" ${S.filter.org==='generic'?'selected':''}>Generic only</option></select>
       <input class="inp" id="fq" placeholder="Search name, email, file…" value="${esc(S.filter.q)}">
       <button class="btn ghost" data-act="refresh">REFRESH</button>
     </div>
@@ -933,7 +1015,15 @@ function adminFilaments(){
 /* =====================================================================
    Rendering + navigation
    ===================================================================== */
+// Header branding: TSA mode (TSA email) or generic PrintServiX (everyone else, and the admin).
+function brandHtml(){
+  if(!S.admin&&S.user&&orgOf(S.user)==='tsa')
+    return `<img class="logo" src="img/tsa.png" alt="TSA" onload="this.nextElementSibling.style.display='none'" onerror="this.remove()"><span class="mark"></span><span>TSA PRINT SERVICE</span>`;
+  return `<span class="mark"></span><span>PRINTSERVIX</span><span class="sl">//</span><span class="sub">3D PRINT SERVICE</span>`;
+}
 function render(){
+  $('#brand').innerHTML=brandHtml();
+  document.title=(!S.admin&&S.user&&orgOf(S.user)==='tsa')?'TSA Print Service':'PrintServiX';
   $('#nav').innerHTML=navHtml();
   const v=S.view;
   $('#app').innerHTML = v==='login'?loginHtml() : v==='new'?wizardHtml() : v==='mine'?mineHtml() : adminHtml();
@@ -946,7 +1036,7 @@ function renderKeep(){
   window.scrollTo(0,y);
 }
 function afterRender(){
-  if(S.view==='new'&&S.step===2&&S.draft&&S.draft.buffer){
+  if(S.view==='new'&&S.step===2&&S.draft&&S.draft.buffer&&S.draft.src!=='link'){
     mountViewer($('#viewer'),S.draft.buffer,ext(S.draft.fileName),dims=>{
       S.draft.dims=dims; const e=$('#dimsLine'); if(e) e.textContent=dimsText(dims);
     });
@@ -958,6 +1048,7 @@ function afterRender(){
   const li=$('#loginInput'); if(li) li.focus();
 }
 async function loadAdminModel(r){
+  if(r.source==='link') return;
   try{
     let buf=S.cache.get(r.id);
     if(!buf){ buf=await store.getModel(r); if(!buf) throw new Error('missing model'); if(S.cache.size>6) S.cache.clear(); S.cache.set(r.id,buf); }
@@ -1002,7 +1093,7 @@ async function doLogin(raw){
   if(!v){ err.textContent='Enter your school email to continue.'; return; }
   if(!v.includes('@')){
     if(window.crypto&&crypto.subtle&&await sha256Hex(v)===CONFIG.adminHash){
-      S.admin=true; S.user=null; sessionStorage.setItem('tsa.admin','1'); LS.remove('tsa.session');
+      S.admin=true; S.user=null; S.track=false; sessionStorage.setItem('tsa.admin','1'); LS.remove('tsa.session');
       return go('admin');
     }
     err.textContent='Enter a valid email address.'; return;
@@ -1018,11 +1109,12 @@ async function doLogin(raw){
   let reqs=[]; try{ reqs=await store.listRequests(email); }catch(e){ console.warn(e); }
   $('#app').classList.remove('busy');
   S.draft=null; S.step=1;
-  go(reqs.length?'mine':'new');
+  const track=!!S.track; S.track=false;
+  go(track||reqs.length?'mine':'new');
 }
 function signOut(){
   if(S.admin){ S.admin=false; sessionStorage.removeItem('tsa.admin'); }
-  S.user=null; LS.remove('tsa.session'); S.draft=null; S.step=1; S.requests=[]; S.selectedId=null; S.flash=null; S.cache.clear();
+  S.user=null; S.track=false; LS.remove('tsa.session'); S.draft=null; S.step=1; S.requests=[]; S.selectedId=null; S.flash=null; S.cache.clear();
   go('login');
 }
 async function takeFile(f){
@@ -1040,15 +1132,18 @@ async function submit(){
   if(!d||S.sending) return;
   for(let i=0;i<STEPS.length-1;i++) if(!STEPS[i].valid(d)){ S.step=i+1; render(); toast('Please finish this step first.','bad'); return; }
   const now=Date.now();
+  const isLink=d.src==='link';
   const req={
-    id:uid(), email:S.user, material:d.material, name:d.name.trim(), fileName:d.fileName, fileSize:d.fileSize, dims:d.dims||null,
+    id:uid(), email:S.user, org:orgOf(S.user), material:d.material, name:d.name.trim(),
+    source:isLink?'link':'file', link:isLink?mwUrl(d.link):'', multicolor:!!d.multi,
+    fileName:isLink?'MakerWorld link':d.fileName, fileSize:isLink?0:d.fileSize, dims:isLink?null:(d.dims||null),
     filament:{id:f.id,type:f.type,name:f.name,hex:f.hex}, pattern:d.pattern, pct:d.pct, printer:d.printer,
     notes:d.notes.trim(), status:'sent', statusNote:'', createdAt:now, updatedAt:now
   };
   const btn=$('#submitBtn'); S.sending=true; if(btn){ btn.disabled=true; btn.textContent='UPLOADING…'; }
   try{
-    await store.createRequest(req,d.buffer,(i,n)=>{ const b=$('#submitBtn'); if(b) b.textContent=`UPLOADING ${i}/${n}`; });
-    S.draft=null; S.step=1; S.flash=req.id; S.cache.set(req.id,d.buffer); S.sending=false;
+    await store.createRequest(req,isLink?null:d.buffer,(i,n)=>{ const b=$('#submitBtn'); if(b) b.textContent=`UPLOADING ${i}/${n}`; });
+    S.draft=null; S.step=1; S.flash=req.id; if(!isLink) S.cache.set(req.id,d.buffer); S.sending=false;
     await go('mine');
   }catch(e){
     console.error(e); S.sending=false;
@@ -1089,6 +1184,16 @@ document.addEventListener('click', async e=>{
       case 'back': if(S.step>1){ S.step--; render(); } return;
       case 'goto': { const n=+t.dataset.step; if(canReach(n)){ S.step=n; render(); } return; }
       case 'pick': { const i=$('#fileInput'); if(i) i.click(); return; }
+      case 'track': {
+        if(S.user){ S.flash=null; return void go('mine'); }
+        S.track=true;
+        const i=$('#loginInput'), m=$('#loginInfo'), b=$('#loginForm button');
+        if(m) m.textContent='Enter your school email to see your prints.';
+        if(b) b.textContent='TRACK →';
+        if(i){ i.focus(); i.scrollIntoView({block:'center',behavior:'smooth'}); }
+        return;
+      }
+      case 'src': d.src=t.dataset.id==='link'?'link':'file'; render(); return;
       case 'dd': { const dd=t.closest('.dd'); if(dd.classList.contains('open')) closeDd(); else openDd(dd); return; }
       case 'pickfil': d.filamentId=t.dataset.id; render(); return;
       case 'pat': d.pattern=t.dataset.id; render(); return;
@@ -1175,6 +1280,11 @@ document.addEventListener('click', async e=>{
 document.addEventListener('input', e=>{
   const t=e.target, id=t.id;
   if(id==='f-name'){ S.draft.name=t.value; const b=$('#btn-next'); if(b) b.disabled=!STEPS[0].valid(S.draft); }
+  else if(id==='f-link'){
+    S.draft.link=t.value; const ok=!!mwUrl(t.value), m=$('#linkMsg');
+    if(m) m.textContent=(t.value.trim()&&!ok)?"That doesn't look like a MakerWorld model link (it should start with makerworld.com).":'';
+    const b=$('#btn-next'); if(b) b.disabled=!STEPS[1].valid(S.draft);
+  }
   else if(id==='f-notes') S.draft.notes=t.value;
   else if(id==='pct'){
     const v=+t.value; S.draft.pct=v; setSliderFill(t);
@@ -1192,7 +1302,9 @@ document.addEventListener('input', e=>{
 });
 document.addEventListener('change', e=>{
   const t=e.target;
-  if(t.id==='fstatus'){ S.filter.status=t.value; const rows=$('#rows'); if(rows) rows.innerHTML=rowsHtml(); }
+  if(t.id==='fstatus'){ S.filter.status=t.value; renderKeep(); }
+  else if(t.id==='forg'){ S.filter.org=t.value; renderKeep(); }
+  else if(t.id==='f-multi'){ S.draft.multi=t.checked; }
   else if(t.id==='fileInput') takeFile(t.files[0]);
 });
 document.addEventListener('submit', async e=>{
